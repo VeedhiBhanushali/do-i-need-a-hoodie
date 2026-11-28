@@ -1,5 +1,52 @@
 # Do I Need a Hoodie?
 
+## Run the app
+
+This branch contains the outing planner, Open-Meteo download, JSON/CSV
+storage, and an hourly forecast pop-up. The shared recommendation and graph
+are a separate contribution. With no results module installed, the
+**View outing hours** button shows the selected rows so you can still run
+and verify the forecast workflow.
+
+On macOS, use Python 3.11 or newer with Tkinter. The
+[python.org macOS installer](https://www.python.org/downloads/macos/) includes
+Tkinter. These commands check that the selected interpreter can open Tk and
+then start the app:
+
+```bash
+git clone --branch veedhi/project-foundation https://github.com/VeedhiBhanushali/do-i-need-a-hoodie.git
+cd do-i-need-a-hoodie
+python3 -m tkinter
+python3 app.py
+```
+
+Close the small Tk test window before running the last command. On macOS, if
+your shell selects a different Python without Tk, use the full path to the
+python.org installation for both commands (for example,
+`/Library/Frameworks/Python.framework/Versions/3.12/bin/python3`). On Linux,
+install your distribution's Tkinter package if needed. The planner itself
+has no pip dependencies. Live forecasts require an internet connection and
+do not require an API key.
+
+1. Choose a city and click **Get forecast**. Once the download finishes,
+   choose a date, start time and end time in that city's local time.
+2. Choose the temperature units and select **View outing hours**. Both
+   endpoints are included. If you want to try without internet, click
+   **Load offline sample**, which sets San Jose and a 10:00–16:00 outing.
+   The sample is practice data, not an actual weather forecast.
+3. Click **Save JSON + CSV…** to write a pair of files. The JSON keeps the
+   original API response, location, download time, and units. The spreadsheet-
+   friendly CSV has one row per local hour and blanks for missing values.
+   Both use Celsius, km/h, and percent regardless of the display unit.
+4. To reuse a file, choose **Open saved JSON…**. A saved live forecast shows
+   its original download time and is not automatically refreshed. The CSV
+   is for inspection or analysis; reopen the JSON in the app.
+
+Run the data tests with `python3 -m unittest -v`. On a machine with a
+desktop display, run `HOODIE_TEST_GUI=1 python3 -m unittest -v` to include
+Tkinter tests. See [results integration](docs/results_integration.md) for
+the agreed input fields.
+
 ## Authors
 
 - Veedhi Bhanushali (`@VeedhiBhanushali`)
@@ -37,11 +84,16 @@ The app will show a message for missing choices, invalid time ranges, unavailabl
 
 ### Data Collection and Storage Plan - Veedhi's Role
 
-I will use `requests` to download hourly temperature, apparent temperature (feels-like temperature), precipitation probability, and wind speed from the Open-Meteo Forecast API. Requests will use the city's coordinates and local time zone. The program will check that the response contains the requested hours and variables before using it.
+The planner uses Python's standard library to download hourly temperature,
+apparent temperature (feels-like temperature), precipitation probability,
+and wind speed from Open-Meteo. It requests the selected city's coordinates
+and uses its time zone to display and save local times. The program checks
+the returned fields and the requested hours before opening the pop-up.
 
 The original response will be saved as JSON, and the hourly records will be organized into CSV files in a `data/` folder. The records will include city, coordinates, local date and time, temperature in Celsius, feels-like temperature in Celsius, precipitation probability in percent, and wind speed in km/h. The JSON will also keep the download time, time zone, source, and units. Filenames will identify the city and download time, and users will be able to reopen a saved forecast.
 
-Data source: https://open-meteo.com/en/docs
+Data source: [Open-Meteo Forecast API](https://open-meteo.com/en/docs)
+([data sources and attribution](https://open-meteo.com/en/features#data_sources)).
 
 The app and README will credit Open-Meteo and its required data providers. Forecasts will be labeled as predictions. Missing values will not be replaced with zero, and an incomplete feels-like series will not produce a confident clothing recommendation.
 
@@ -77,24 +129,15 @@ Our current work split and next steps are in
 
 - Python
 - Tkinter
-- requests
-- pandas
-- Matplotlib
+- Python standard library for the planner and data retrieval
+- pandas and Matplotlib for the planned results window
 
 ## Current Code
 
-`weather_data.py` has the first helper for checking the hourly fields returned
-by Open-Meteo and turning them into rows. Run the small test file with:
-
-```bash
-python3 -m unittest -v
-```
-
-## Project Status
-
-The team is confirmed and we are starting the first working version. The first
-step is reading hourly weather data from Open-Meteo and turning it into a format
-the rest of the app can use.
+- `app.py`: main Tkinter window and hourly forecast pop-up
+- `weather_data.py`: city coordinates, forecast download, and validation
+- `forecast_files.py`: JSON/CSV saving, reopening, and outing-hour selection
+- `sample_forecast.py`: clearly labeled offline practice data
 
 ## Possible Future Improvements
 

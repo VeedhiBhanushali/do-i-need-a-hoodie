@@ -45,6 +45,7 @@ class ForecastApp:
         self.tolerance = tk.StringVar(value="Average")
         self.unit = tk.StringVar(value="°C")
         self.status = tk.StringVar(value="Choose a city, then get a forecast or load the offline sample.")
+        self.file_status = tk.StringVar()
         self.zone_text = tk.StringVar()
 
         body = ttk.Frame(root, padding=24)
@@ -80,6 +81,9 @@ class ForecastApp:
             actions.columnconfigure(col, weight=1)
         ttk.Label(actions, textvariable=self.status, wraplength=550, justify="left").grid(
             row=1, column=0, columnspan=4, sticky="w", pady=(12, 1)
+        )
+        ttk.Label(actions, textvariable=self.file_status, wraplength=550, justify="left").grid(
+            row=2, column=0, columnspan=4, sticky="w",
         )
 
         bottom = ttk.Frame(body)
@@ -123,12 +127,14 @@ class ForecastApp:
 
     def change_city(self, _event=None):
         self.forecast = None
+        self.file_status.set("")
         self.update_dates()
         self.update_buttons()
         self.status.set(f"Get a forecast for {self.city.get()} or open a saved forecast.")
 
     def set_forecast(self, forecast, label):
         self.forecast = forecast
+        self.file_status.set("")
         self.city.set(forecast["city"])
         self.update_dates()
         self.update_buttons()
@@ -196,7 +202,7 @@ class ForecastApp:
             )
             if folder:
                 json_path, csv_path = save_forecast(self.forecast, folder)
-                self.status.set(
+                self.file_status.set(
                     f"Saved {json_path.name} and {csv_path.name}"
                     + (" • offline sample" if self.forecast["kind"] == "sample" else "")
                 )
