@@ -81,6 +81,10 @@ class ResultsGuiTests(unittest.TestCase):
         self.assertIn("Offline sample: practice data, not a live forecast.", labels)
 
         buttons = {widget["text"]: widget for widget in self.widgets(result) if isinstance(widget, ttk.Button)}
+        result.update_idletasks()
+        self.assertGreater(buttons["Export Graph"].winfo_height(), 1)
+        button_row = buttons["Export Graph"].master
+        self.assertLessEqual(button_row.winfo_y() + button_row.winfo_height(), result.winfo_height())
         toggle = buttons["Hide Graph"]
         toggle.invoke()
         self.assertEqual(toggle["text"], "Show Graph")

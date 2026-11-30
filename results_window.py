@@ -150,7 +150,7 @@ def show_results(parent, forecast, rows, tolerance, unit):
     for line in summary_lines:
         ttk.Label(summary_frame, text=line).pack(anchor="w", padx=10)
 
-    figure = Figure(figsize=(7, 3), dpi=100)
+    figure = Figure(figsize=(7, 2.7), dpi=100)
     ax = figure.add_subplot(111)
 
     hours = [row["time"][11:16] for row in rows]
@@ -183,6 +183,9 @@ def show_results(parent, forecast, rows, tolerance, unit):
     ax.legend()
     figure.tight_layout()
 
+    # Reserve the button row before fitting the graph to the remaining space.
+    button_frame = ttk.Frame(window)
+    button_frame.pack(side="bottom", pady=(6, 10))
     graph_frame = ttk.Frame(window)
     graph_frame.pack(fill="both", expand=True, padx=10)
 
@@ -213,9 +216,6 @@ def show_results(parent, forecast, rows, tolerance, unit):
                 )
             except OSError as error:
                 messagebox.showerror("Export error", str(error), parent=window)
-
-    button_frame = ttk.Frame(window)
-    button_frame.pack(pady=10)
 
     graph_button = ttk.Button(
         button_frame,
