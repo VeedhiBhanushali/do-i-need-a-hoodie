@@ -1,3 +1,4 @@
+"""Summarize an outing, recommend a layer, and plot the forecast."""
 
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
@@ -33,14 +34,17 @@ def clothing_recommendation(lowest_temp, tolerance):
 
 def outing_summary(rows):
     data = pd.DataFrame(rows)
-    feels_like = data["feels_like_c"]
+    # Float columns keep missing values as NaN, even if every reading is missing.
+    feels_like = data["feels_like_c"].astype(float)
+    wind = data["wind_speed_kmh"].astype(float)
+    rain = data["precipitation_probability"].astype(float)
 
     return {
         "lowest": feels_like.min(),
         "average": feels_like.mean(),
         "change": feels_like.iloc[-1] - feels_like.iloc[0],
-        "wind": data["wind_speed_kmh"].max(),
-        "rain": data["precipitation_probability"].max()
+        "wind": wind.max(),
+        "rain": rain.max()
     }
 
 
@@ -65,15 +69,16 @@ def format_temperature(temp, unit, change=False):
 
 def show_results(parent, forecast, rows, tolerance, unit):
     if not rows:
-        messagebox.showerror("Error", "No weather data available.")
+        messagebox.showerror("Error", "No weather data available.", parent=parent)
         return
 
     data = pd.DataFrame(rows)
     summary = outing_summary(rows)
 
-    if data["feels_like_c"].isna().any():
+    missing_feels_like = data["feels_like_c"].isna().any()
+    if missing_feels_like:
         recommendation = "Insufficient weather data"
-        explanation = "Some feels-like temperatures are missing."
+        explanation = "One or more feels-like temperatures are missing."
     else:
         recommendation = clothing_recommendation(
             summary["lowest"], tolerance
@@ -90,7 +95,7 @@ def show_results(parent, forecast, rows, tolerance, unit):
 
     window = tk.Toplevel(parent)
     window.title("Do I Need a Hoodie? - Results")
-    window.geometry("800x700")
+    window.geometry("785x650")
 
     city = forecast["city"]
     date = rows[0]["time"][:10]
@@ -101,12 +106,13 @@ def show_results(parent, forecast, rows, tolerance, unit):
         font=("Arial", 18, "bold")
     ).pack(pady=10)
 
-    ttk.Label(window, text=f"Date: {date}").pack()
+    start, end = rows[0]["time"][-5:], rows[-1]["time"][-5:]
+    ttk.Label(window, text=f"{date}  |  {start} to {end} local time").pack()
 
     if forecast.get("kind") == "sample":
         ttk.Label(
             window,
-            text="Offline sample forecast"
+            text="Offline sample: practice data, not a live forecast."
         ).pack(pady=3)
 
     ttk.Label(
@@ -130,11 +136,12 @@ def show_results(parent, forecast, rows, tolerance, unit):
 
     wind_text = "Unavailable" if pd.isna(wind) else f"{wind:.1f} km/h"
     rain_text = "Unavailable" if pd.isna(rain) else f"{rain:.0f}%"
+    feels_label = " available" if missing_feels_like else ""
 
     summary_lines = [
         f"Cold tolerance: {tolerance}",
-        f"Lowest feels-like: {format_temperature(summary['lowest'], unit)}",
-        f"Average feels-like: {format_temperature(summary['average'], unit)}",
+        f"Lowest{feels_label} feels-like: {format_temperature(summary['lowest'], unit)}",
+        f"Average{feels_label} feels-like: {format_temperature(summary['average'], unit)}",
         f"Feels-like temperature change: {format_temperature(summary['change'], unit, True)}",
         f"Highest wind speed: {wind_text}",
         f"Highest hourly precipitation probability: {rain_text}"
@@ -148,20 +155,25 @@ def show_results(parent, forecast, rows, tolerance, unit):
 
     hours = [row["time"][11:16] for row in rows]
 
-    actual = convert_temperature(data["temperature_c"], unit)
-    feels_like = convert_temperature(data["feels_like_c"], unit)
+    actual = convert_temperature(data["temperature_c"].astype(float), unit)
+    feels_like = convert_temperature(data["feels_like_c"].astype(float), unit)
 
-    jacket_cutoff, hoodie_cutoff = temperature_cutoffs(tolerance)
+    _, hoodie_cutoff = temperature_cutoffs(tolerance)
     hoodie_cutoff = convert_temperature(hoodie_cutoff, unit)
 
-    ax.plot(hours, actual, marker="o", label="Actual temperature")
-    ax.plot(hours, feels_like, marker="o", label="Feels-like temperature")
+    ax.plot(range(len(hours)), actual, marker="o", label="Actual temperature")
+    ax.plot(range(len(hours)), feels_like, marker="o", label="Feels-like temperature")
+    step = max(1, (len(hours) + 6) // 8)
+    ticks = list(range(0, len(hours), step))
+    if ticks[-1] != len(hours) - 1:
+        ticks.append(len(hours) - 1)
+    ax.set_xticks(ticks, [hours[i] for i in ticks])
 
     ax.axhline(
         hoodie_cutoff,
         color="green",
         linestyle="--",
-        label="Hoodie cutoff"
+        label=f"Hoodie cutoff ({hoodie_cutoff:g} {unit})"
     )
 
     ax.set_title(f"Temperature Forecast - {city}, {date}")
@@ -176,9 +188,15 @@ def show_results(parent, forecast, rows, tolerance, unit):
 
     canvas = FigureCanvasTkAgg(figure, master=graph_frame)
 
-    def show_graph():
-        canvas.draw()
-        canvas.get_tk_widget().pack(fill="both", expand=True)
+    def toggle_graph():
+        widget = canvas.get_tk_widget()
+        if widget.winfo_manager():
+            widget.pack_forget()
+            graph_button.configure(text="Show Graph")
+        else:
+            widget.pack(fill="both", expand=True)
+            canvas.draw_idle()
+            graph_button.configure(text="Hide Graph")
 
     def export_graph():
         filename = filedialog.asksaveasfilename(
@@ -199,11 +217,11 @@ def show_results(parent, forecast, rows, tolerance, unit):
     button_frame = ttk.Frame(window)
     button_frame.pack(pady=10)
 
-    ttk.Button(
+    graph_button = ttk.Button(
         button_frame,
-        text="Show Graph",
-        command=show_graph
-    ).pack(side="left", padx=5)
+        command=toggle_graph
+    )
+    graph_button.pack(side="left", padx=5)
 
     ttk.Button(
         button_frame,
@@ -217,4 +235,5 @@ def show_results(parent, forecast, rows, tolerance, unit):
         command=window.destroy
     ).pack(side="left", padx=5)
 
-    show_graph()
+    toggle_graph()
+    return window

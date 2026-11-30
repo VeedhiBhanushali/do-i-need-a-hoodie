@@ -1,6 +1,6 @@
 """Tkinter planner for Do I Need a Hoodie?"""
 
-import importlib.util
+import argparse
 import queue
 import threading
 import tkinter as tk
@@ -23,7 +23,7 @@ UNITS = ("°C", "°F")
 
 def display_temperature(value, unit):
     if value is None:
-        return "—"
+        return "N/A"
     if unit == "°F":
         value = value * 9 / 5 + 32
     return f"{value:.1f}"
@@ -244,7 +244,7 @@ class ForecastApp:
             table.insert("", "end", values=(
                 row["time"][-5:], display_temperature(row["temperature_c"], unit),
                 display_temperature(row["feels_like_c"], unit),
-                "—" if rain is None else f"{rain:g}", "—" if wind is None else f"{wind:g}",
+                "N/A" if rain is None else f"{rain:g}", "N/A" if wind is None else f"{wind:g}",
             ))
         scrollbar = ttk.Scrollbar(frame, orient="vertical", command=table.yview)
         table.configure(yscrollcommand=scrollbar.set)
@@ -253,15 +253,21 @@ class ForecastApp:
         table.pack(side="left", fill="both", expand=True, pady=(8, 0))
 
 
-def run(show_results=None):
+def run(show_results, sample=False, show_sample_results=False):
     root = tk.Tk()
-    ForecastApp(root, show_results)
+    planner = ForecastApp(root, show_results)
+    if sample or show_sample_results:
+        planner.load_sample()
+    if show_sample_results:
+        root.after_idle(planner.open_results)
     root.mainloop()
 
 
 if __name__ == "__main__":
-    if importlib.util.find_spec("results_window") is not None:
-        from results_window import show_results
-        run(show_results)
-    else:
-        run()
+    from results_window import show_results
+
+    parser = argparse.ArgumentParser(description="Plan an outing with Do I Need a Hoodie?")
+    parser.add_argument("--sample", action="store_true", help="start with offline practice data")
+    parser.add_argument("--sample-results", action="store_true", help="open the offline results immediately")
+    args = parser.parse_args()
+    run(show_results, args.sample, args.sample_results)
