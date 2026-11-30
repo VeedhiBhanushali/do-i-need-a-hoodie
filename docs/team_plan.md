@@ -2,15 +2,16 @@
 
 ## Work split
 
-Veedhi will work on getting the weather data from Open-Meteo, saving and opening
+Veedhi handled getting the weather data from Open-Meteo, saving and opening
 forecast files, and connecting that part to the main Tkinter window.
 
-Joey will work on the outing summary, clothing recommendation rules, and the
+Joey handled the outing summary, clothing recommendation rules, and the
 temperature graph shown in the results window.
 
-We will put the pieces together and test the full app as a team.
+The results window accepts the selected hours and preferences from the planner.
+See [the integration notes](results_integration.md) for the shared interface.
 
-## Next steps
+## Original milestones
 
 1. Download one sample forecast and check the hourly fields we need.
 2. Turn the API response into rows that can be saved as JSON and CSV.

@@ -1,99 +1,86 @@
 # Do I Need a Hoodie?
 
-## Authors
+A Python desktop app for deciding what layer to bring on an outing. Choose a city,
+date, and hours. The planner downloads hourly weather, and the results window
+shows how the forecast and your cold tolerance affect the recommendation.
 
-- Veedhi Bhanushali (`@VeedhiBhanushali`)
-- Joseph "Joey" Lee (`@JLTheEarthworm`)
+## Install and run
 
-## Project Description
+Use Python 3.11 or later with Tkinter. On macOS, the
+[python.org installer](https://www.python.org/downloads/macos/) includes Tkinter.
+Run `python3 -m tkinter` if you need to check your interpreter; close the test
+window before continuing.
 
-This Python app will help users decide what layer to bring when they go out. Users will choose a city, the date and hours they plan to be outside, and how easily they get cold. The app will download hourly weather forecasts from Open-Meteo and save the data so users can open it again later. It will look at the lowest feels-like temperature, the temperature change, wind, and chance of precipitation during the outing to give a simple clothing suggestion. A graph will show the temperature throughout the outing so users can see why the app recommends a hoodie, a warmer jacket, or no extra layer.
+```bash
+git clone https://github.com/VeedhiBhanushali/do-i-need-a-hoodie.git
+cd do-i-need-a-hoodie
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python app.py
+```
 
-## Project Outline and Plan
+If the default `python3` on a Mac lacks Tkinter, use the full path to the
+python.org interpreter for the venv command, for example
+`/Library/Frameworks/Python.framework/Versions/3.12/bin/python3`.
+Linux users may need their distribution's Tkinter package. On Windows, use
+`.venv\Scripts\python.exe` in place of `.venv/bin/python`.
 
-### Interface Plan
+## Use the app
 
-I plan to use Tkinter to build two windows. The main window will let users plan an outing and download or open weather data. The results window will show the recommendation, a short explanation, a weather summary, and a graph.
+1. Select a city and click **Get forecast** to retrieve up to seven days from
+   [Open-Meteo](https://open-meteo.com/en/docs). No API key is needed for this
+   school project. Without internet, click **Load offline sample**. This uses
+   fixed practice data for a San Jose outing from 10:00 to 16:00.
+2. Choose a date, start and end hours, cold tolerance, and temperature unit.
+   Times are local to the selected city, both endpoints are included, and an
+   outing must start and end on the same day.
+3. Click **Show recommendation**. The results window shows a layer suggestion,
+   weather summary, and a chart of actual versus feels-like temperature. The
+   dashed line marks the hoodie cutoff. **Hide Graph** toggles the view;
+   **Export Graph** saves a PNG.
+4. **Save JSON + CSV** saves two matching files. The JSON keeps the original
+   response, source, location, units, and download timestamp. The CSV contains
+   one row per local hour with temperature in degrees Celsius, wind in km/h,
+   and precipitation probability in percent. Missing readings are left blank.
+   Reopen the JSON with **Open saved JSON**; it keeps the original download
+   time and does not make a new request.
 
-The first version will use a small city list with stored coordinates, including San Jose, San Francisco, Los Angeles, and New York. Users will choose an outing within the next seven days, using the selected city's local time. For the first version, the start and end times must be on the same day.
+For a no-network smoke test, run `.venv/bin/python app.py --sample-results`.
+At the default tolerance, the sample recommends a hoodie (lowest feels-like:
+11 °C). Choose **Gets cold easily** and reopen the results to see it recommend
+a warmer jacket.
 
-Planned interactive widgets:
+## What drives the recommendation?
 
-1. City dropdown.
-2. Outing date dropdown.
-3. Start hour dropdown.
-4. End hour dropdown.
-5. Cold tolerance dropdown: gets cold easily, average, or usually warm.
-6. Celsius/Fahrenheit dropdown.
-7. Get forecast button.
-8. Open saved forecast button.
-9. Save forecast button.
-10. Show recommendation button, which opens the results window.
-11. Show graph button in the results window.
-12. Export graph button.
-13. Close results button.
+At the average setting, a lowest feels-like value below 10 °C recommends a
+warmer jacket, from 10 °C up to but not including 18 °C recommends a hoodie,
+and 18 °C or higher may not need an extra layer. The two cutoffs move up 2 °C
+for people who get cold easily and down 2 °C for people who usually feel warm.
+A highest hourly precipitation probability of at least 50% also suggests an
+umbrella or rain-resistant layer. This is a maximum for one hour, not a
+probability for the entire outing. A missing feels-like reading prevents a
+clothing recommendation. Celsius/Fahrenheit alters the display, not the rule.
 
-The app will show a message for missing choices, invalid time ranges, unavailable forecasts, or failed downloads. Opening an old forecast will show its download time so users know it may be outdated.
+## Tests
 
-### Data Collection and Storage Plan - Veedhi's Role
+```bash
+.venv/bin/python -m unittest -v
+HOODIE_TEST_GUI=1 .venv/bin/python -m unittest -v
+```
 
-I will use `requests` to download hourly temperature, apparent temperature (feels-like temperature), precipitation probability, and wind speed from the Open-Meteo Forecast API. Requests will use the city's coordinates and local time zone. The program will check that the response contains the requested hours and variables before using it.
+The second command requires a desktop display and checks the actual Tkinter
+windows, file controls, results, and PNG export.
 
-The original response will be saved as JSON, and the hourly records will be organized into CSV files in a `data/` folder. The records will include city, coordinates, local date and time, temperature in Celsius, feels-like temperature in Celsius, precipitation probability in percent, and wind speed in km/h. The JSON will also keep the download time, time zone, source, and units. Filenames will identify the city and download time, and users will be able to reopen a saved forecast.
+## Contributions and future work
 
-Data source: https://open-meteo.com/en/docs
+- Veedhi Bhanushali: main Tkinter planner, forecast retrieval, JSON/CSV
+  organization and reopening, and the integration and setup checks.
+- Joseph (Joey) Lee: outing summary, recommendation rules, results window,
+  and Matplotlib visualization and PNG export.
 
-The app and README will credit Open-Meteo and its required data providers. Forecasts will be labeled as predictions. Missing values will not be replaced with zero, and an incomplete feels-like series will not produce a confident clothing recommendation.
+Possible extensions: city search, overnight outings, user-adjustable comfort
+cutoffs, and a side-by-side forecast comparison for two cities.
 
-### Data Analysis and Visualization Plan - Joey's Role
-
-Joey will use pandas to select the hours during the outing and calculate the lowest and average feels-like temperatures, the change from the first hour to the last hour, the highest wind speed, and the highest hourly precipitation probability. The highest hourly probability will be labeled clearly; it is not the probability of precipitation over the entire outing.
-
-The first recommendation rules will use the lowest feels-like temperature in the outing:
-
-- Below 10 degrees Celsius: bring a warmer jacket.
-- From 10 to below 18 degrees Celsius: bring a hoodie.
-- At least 18 degrees Celsius: an extra layer may not be needed.
-
-For someone who gets cold easily, the temperature cutoffs will increase by 2 degrees Celsius. For someone who usually feels warm, they will decrease by 2 degrees Celsius. A high precipitation probability will add a separate suggestion to bring an umbrella or a rain-resistant layer. Wind will appear in the explanation, but I will not apply another wind-chill adjustment because apparent temperature already accounts for wind and other weather conditions. These are adjustable comfort rules rather than a guarantee of what everyone should wear.
-
-Joey will use Matplotlib to show actual and feels-like temperature across the selected hours. The graph will include the city and outing date, labeled axes with units, a legend, and a horizontal line for the user's hoodie cutoff. Users will be able to save the graph as a PNG. Changing the displayed temperature units will convert the values and cutoff together without changing the recommendation.
-
-### Planned Steps
-
-1. Establish the shared project structure and contribution workflow.
-2. Download a sample forecast and organize the saved files.
-3. Build the main Tkinter window.
-4. Write the weather summaries and recommendation rules.
-5. Build the results window and temperature graph.
-6. Add file loading, saving, and graph export.
-7. Test different cold tolerances, dates, units, missing values, and failed downloads.
-8. Finish the README instructions and prepare a short demonstration.
-
-Our current work split and next steps are in
-[`docs/team_plan.md`](docs/team_plan.md).
-
-## Planned Tools
-
-- Python
-- Tkinter
-- requests
-- pandas
-- Matplotlib
-
-## Project Status
-
-The team is confirmed and we are starting the first working version. The first
-step is reading hourly weather data from Open-Meteo and turning it into a format
-the rest of the app can use.
-
-## Possible Future Improvements
-
-- Add city search instead of a fixed city list.
-- Support outings that continue past midnight.
-- Let users adjust their own temperature cutoffs.
-- Compare two destinations for a day trip.
-
-## License
-
-The project code is licensed under the MIT License. Weather data remains subject to its source licenses and attribution requirements.
+Weather forecast data: [Open-Meteo](https://open-meteo.com/) and its
+[weather model providers](https://open-meteo.com/en/docs). Forecasts are
+predictions, and the bundled offline sample is synthetic. Project code: MIT.
